@@ -3,11 +3,11 @@ const { ChannelPartner, Supplier, CareerApplication } = require("../../models");
 const { appendHrDataToExcel } = require("../services/excelService");
 const { appendHrDataToGoogleSheet } = require("../services/googleSheetService");
 const {
+  formatErn,
   sendChannelPartnerConfirmationEmail,
   sendAdminChannelPartnerAlert,
   sendSupplierConfirmationEmail,
   sendAdminSupplierAlert,
-  sendCareerConfirmationEmail,
   sendAdminCareerAlert
 } = require("../services/emailService");
 
@@ -34,6 +34,9 @@ exports.registerChannelPartner = async (req, res) => {
       cityOfOperation: cityOfOperation.trim(),
       status: 1
     });
+
+    const ern = formatErn("CP", partner.id, partner.createdAt);
+    await partner.update({ ern });
 
     console.log(`[HR] Channel Partner #${partner.id} (${partner.firmOrCompanyName}) saved.`);
 
@@ -125,6 +128,9 @@ exports.registerSupplier = async (req, res) => {
       status: 1
     });
 
+    const ern = formatErn("VND", supplier.id, supplier.createdAt);
+    await supplier.update({ ern });
+
     console.log(`[HR] Supplier #${supplier.id} (${supplier.companyName}) saved.`);
 
     const sheetPayload = {
@@ -213,9 +219,8 @@ exports.applyCareer = async (req, res) => {
       resumeUploadLink: candidate.resumeUploadLink
     };
 
-    const [excelSettled, emailSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
+    const [excelSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
       appendHrDataToExcel("Career Data", candidate),
-      sendCareerConfirmationEmail(candidate),
       sendAdminCareerAlert(candidate),
       appendHrDataToGoogleSheet("Career Data", sheetPayload)
     ]);
@@ -233,7 +238,7 @@ exports.applyCareer = async (req, res) => {
         sheet: "Career Data",
         excelAppended: excelSettled.status === "fulfilled" && excelSettled.value.success,
         googleSheetSynced: sheetSettled.status === "fulfilled" && sheetSettled.value.success,
-        confirmationEmailDispatched: emailSettled.status === "fulfilled" && emailSettled.value.success,
+        confirmationEmailDispatched: false,
         adminAlertDispatched: adminAlertSettled.status === "fulfilled" && adminAlertSettled.value.success
       }
     });

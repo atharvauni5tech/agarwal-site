@@ -30,6 +30,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.STRING,
         allowNull: false
       },
+      ern: {
+        type: DataTypes.STRING(32),
+        allowNull: true,
+        unique: true
+      },
       status: {
         type: DataTypes.INTEGER,
         allowNull: false,

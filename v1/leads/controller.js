@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 const { Lead, LeadDetail, sequelize } = require("../../models");
 const { appendLeadToExcel } = require("../services/excelService");
 const {
+  formatErn,
   sendLeadThankYouEmail,
   sendCallbackRequestEmail,
   sendAdminCallbackAlertEmail,
@@ -81,6 +82,10 @@ exports.storeLead = async (req, res) => {
       );
     }
 
+    const ernType = detailPayload.buildingOrSocietyName ? "PRJ" : "ENQ";
+    const ern = formatErn(ernType, lead.id, lead.createdAt);
+    await lead.update({ ern }, { transaction });
+
     await transaction.commit();
 
     console.log(`[LEADS] Customer Registration Lead #${lead.id} (${lead.fullName}) saved to database.`);
@@ -99,6 +104,7 @@ exports.storeLead = async (req, res) => {
       message: "Lead stored successfully. A representative will get in touch shortly.",
       data: {
         id: lead.id,
+        ern: lead.ern,
         fullName: lead.fullName,
         email: lead.email,
         mobileNumber: lead.mobileNumber,
@@ -137,6 +143,9 @@ exports.requestCallback = async (req, res) => {
       status: 1
     });
 
+    const ern = formatErn(project ? "PRJ" : "ENQ", lead.id, lead.createdAt);
+    await lead.update({ ern });
+
     console.log(`[LEADS] Callback Request Lead #${lead.id} (${lead.fullName}) saved to database.`);
 
     // 2. Concurrently dispatch:
@@ -161,6 +170,7 @@ exports.requestCallback = async (req, res) => {
       message: "Callback request received successfully. Our customer executive will call you back shortly.",
       data: {
         id: lead.id,
+        ern: lead.ern,
         fullName: lead.fullName,
         email: lead.email,
         mobileNumber: lead.mobileNumber,
@@ -196,6 +206,9 @@ exports.downloadBrochure = async (req, res) => {
       status: 1
     });
 
+    const ern = formatErn("PRJ", lead.id, lead.createdAt);
+    await lead.update({ ern });
+
     console.log(`[LEADS] Brochure Download Lead #${lead.id} (${lead.fullName}) saved to database.`);
 
     // 2. Concurrently dispatch:
@@ -220,6 +233,7 @@ exports.downloadBrochure = async (req, res) => {
       message: "Brochure request received successfully. A download link has been emailed to you.",
       data: {
         id: lead.id,
+        ern: lead.ern,
         fullName: lead.fullName,
         email: lead.email,
         mobileNumber: lead.mobileNumber,

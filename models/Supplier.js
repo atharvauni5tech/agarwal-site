@@ -77,6 +77,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true
       },
+      ern: {
+        type: DataTypes.STRING(32),
+        allowNull: true,
+        unique: true
+      },
       status: {
         type: DataTypes.INTEGER,
         allowNull: false,
