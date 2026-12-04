@@ -45,10 +45,18 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TEXT('long'),
         allowNull: true
       },
+      footerContactField: {
+        type: DataTypes.TEXT('long'),
+        allowNull: true
+      },
       status: {
         type: DataTypes.INTEGER,
         allowNull: false,
         defaultValue: 1
+      },
+      publishedAt: {
+        type: DataTypes.DATE,
+        allowNull: true
       },
       createdBy: {
         type: DataTypes.INTEGER,

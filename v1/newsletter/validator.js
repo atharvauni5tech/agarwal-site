@@ -61,8 +61,13 @@ exports.listSubscribersValidator = [
 
   body("status")
     .optional({ nullable: true })
-    .isIn([0, 1, "0", "1"])
-    .withMessage("Status must be 0 (unsubscribed) or 1 (subscribed)"),
+    .isIn([0, 1, "0", "1", "all"])
+    .withMessage("Status must be 0 (unsubscribed), 1 (subscribed), or all"),
+
+  body("type")
+    .optional({ nullable: true })
+    .isIn(["subscribed", "unsubscribed", "all"])
+    .withMessage("Type must be subscribed, unsubscribed, or all"),
 
   handleValidationErrors
 ];
@@ -82,8 +87,13 @@ exports.adminUnsubscribeValidator = [
 
   body("status")
     .optional({ nullable: true })
-    .isIn([0, 1, "0", "1"])
-    .withMessage("Status must be 0 (unsubscribed) or 1 (subscribed)"),
+    .isIn([0, 1, "0", "1", "all"])
+    .withMessage("Status must be 0 (unsubscribed), 1 (subscribed), or all"),
+
+  body("type")
+    .optional({ nullable: true })
+    .isIn(["subscribed", "unsubscribed", "all"])
+    .withMessage("Type must be subscribed, unsubscribed, or all"),
 
   body().custom((value, { req }) => {
     if (!req.body.id && !req.body.email) {
@@ -127,6 +137,15 @@ exports.createNewsletterValidator = [
     .optional({ nullable: true })
     .trim(),
 
+  body("footerContactField")
+    .optional({ nullable: true })
+    .trim(),
+
+  body("status")
+    .optional({ nullable: true })
+    .isIn([0, 1, "0", "1"])
+    .withMessage("Status must be 0 (draft) or 1 (published)"),
+
   handleValidationErrors
 ];
 
@@ -169,6 +188,10 @@ exports.updateNewsletterValidator = [
     .optional({ nullable: true })
     .trim(),
 
+  body("footerContactField")
+    .optional({ nullable: true })
+    .trim(),
+
   body("status")
     .optional({ nullable: true })
     .isIn([0, 1, "0", "1"])
@@ -197,6 +220,16 @@ exports.deleteNewsletterValidator = [
   handleValidationErrors
 ];
 
+exports.publishNewsletterValidator = [
+  body("id")
+    .notEmpty()
+    .withMessage("Newsletter ID is required")
+    .isInt({ min: 1 })
+    .withMessage("Newsletter ID must be a positive integer"),
+
+  handleValidationErrors
+];
+
 exports.listNewslettersValidator = [
   body("page")
     .optional({ nullable: true })
@@ -214,8 +247,13 @@ exports.listNewslettersValidator = [
 
   body("status")
     .optional({ nullable: true })
-    .isIn([0, 1, "0", "1"])
-    .withMessage("Status must be 0 or 1"),
+    .isIn([0, 1, "0", "1", "all"])
+    .withMessage("Status must be 0 (draft), 1 (published), or all"),
+
+  body("type")
+    .optional({ nullable: true })
+    .isIn(["published", "draft", "all"])
+    .withMessage("Type must be published, draft, or all"),
 
   handleValidationErrors
 ];

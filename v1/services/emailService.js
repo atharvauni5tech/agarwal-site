@@ -1036,6 +1036,9 @@ exports.sendNewsletterIssueEmail = async (subscriber, newsletter) => {
       customHtml = customHtml.replace(/\{\{SUBSCRIBER_EMAIL\}\}/g, encodeURIComponent(subscriber.email));
       customHtml = customHtml.replace(/\{\{NEWSLETTER_TITLE\}\}/g, escapeHtml(rawTitle));
       customHtml = customHtml.replace(/\{\{NEWSLETTER_BODY\}\}/g, escapeHtml(newsletter.description || ""));
+      if (newsletter.footerContactField && newsletter.footerContactField.trim()) {
+        customHtml = customHtml.replace(/\{\{FOOTER_CONTACT\}\}/g, newsletter.footerContactField.trim());
+      }
 
       customHtml = customHtml.replace(/<img\b([^>]*)>/gi, (match, attrs) => {
         const isAgarwalLogo = /alt=[\"']Agarwal Group[\"']/i.test(attrs);
@@ -1235,7 +1238,10 @@ exports.sendNewsletterIssueEmail = async (subscriber, newsletter) => {
                 />
               </a>
 
-              <p style="margin: 0 0 10px 0; font-size: 12px; line-height: 19px; color: #B8B2A6;">
+              ${
+                newsletter.footerContactField && newsletter.footerContactField.trim()
+                  ? `<div style="margin: 0 0 16px 0; font-size: 12px; line-height: 19px; color: #B8B2A6;">${newsletter.footerContactField.trim()}</div>`
+                  : `<p style="margin: 0 0 10px 0; font-size: 12px; line-height: 19px; color: #B8B2A6;">
                 9, Gokul Annexe, Agarwal Gardens, Opp. Muljibhai Mehta School,<br />
                 Gokul Township, Virar (W), Maharashtra - 401303, India
               </p>
@@ -1244,7 +1250,8 @@ exports.sendNewsletterIssueEmail = async (subscriber, newsletter) => {
                 <a href="tel:+918408008001" style="color: #DCBC7C; text-decoration: none;">+91 84080 08001</a>
                 &nbsp;&middot;&nbsp;
                 <a href="mailto:sales@agarwalrealties.com" style="color: #DCBC7C; text-decoration: none;">sales@agarwalrealties.com</a>
-              </p>
+              </p>`
+              }
 
               <p style="margin: 0; font-size: 11px; line-height: 18px; color: #8F897D;">
                 &copy; 2026 Agarwal Group. All rights reserved. &middot;

@@ -282,11 +282,23 @@ exports.listSubscribers = async (req, res) => {
     const page = parseInt(req.body.page, 10) || 1;
     const limit = parseInt(req.body.limit, 10) || 20;
     const offset = (page - 1) * limit;
-    const { search, status } = req.body;
+    const { search, status, type } = req.body;
 
     const whereClause = {};
-    if (status !== undefined && status !== null && status !== "") {
-      whereClause.status = parseInt(status, 10);
+    if (type !== undefined && type !== null && type !== "") {
+      const normalizedType = String(type).toLowerCase().trim();
+      if (normalizedType === "subscribed") {
+        whereClause.status = 1;
+      } else if (normalizedType === "unsubscribed") {
+        whereClause.status = 0;
+      }
+      // "all" leaves whereClause.status unset
+    } else if (status !== undefined && status !== null && status !== "") {
+      if (String(status).toLowerCase() !== "all") {
+        whereClause.status = parseInt(status, 10);
+      }
+    } else {
+      whereClause.status = 1;
     }
 
     if (search && search.trim() !== "") {
@@ -326,10 +338,33 @@ exports.listSubscribers = async (req, res) => {
 // -------------------------------------------------------------
 // POST /v1/newsletter/create (Admin Authenticated)
 // -------------------------------------------------------------
+// Helper: broadcast a published newsletter to all active subscribers in the background
+const triggerNewsletterBroadcast = (newsletter) => {
+  NewsletterSubscription.findAll({
+    where: { status: 1 },
+    attributes: ["id", "email"]
+  })
+    .then((subscribers) => {
+      if (subscribers && subscribers.length > 0) {
+        sendNewsletterBroadcast(newsletter, subscribers).catch((err) =>
+          console.error("[NEWSLETTER] Background broadcast error:", err.message || err)
+        );
+      } else {
+        console.log("[NEWSLETTER] No active subscribers found for auto-broadcast.");
+      }
+    })
+    .catch((err) => {
+      console.error("[NEWSLETTER] Failed to fetch subscribers for auto-broadcast:", err.message || err);
+    });
+};
+
 exports.createNewsletter = async (req, res) => {
   try {
-    const { title, subtitle, image, imageRedirectUrl, description, htmlContent } = req.body;
+    const { title, subtitle, image, imageRedirectUrl, description, htmlContent, footerContactField, footterContactField, status } = req.body;
+    const rawFooterContact = footerContactField !== undefined ? footerContactField : footterContactField;
     const userId = req.user && req.user.id ? req.user.id : null;
+    const targetStatus = status !== undefined && status !== null ? parseInt(status, 10) : 1;
+    const isPublished = targetStatus === 1;
 
     const newNewsletter = await Newsletter.create({
       title: title.trim(),
@@ -338,7 +373,9 @@ exports.createNewsletter = async (req, res) => {
       imageRedirectUrl: imageRedirectUrl ? imageRedirectUrl.trim() : null,
       description,
       htmlContent: htmlContent !== undefined && htmlContent !== null ? htmlContent.trim() : null,
-      status: 1,
+      footerContactField: rawFooterContact !== undefined && rawFooterContact !== null ? rawFooterContact.trim() : null,
+      status: targetStatus,
+      publishedAt: isPublished ? new Date() : null,
       createdBy: userId,
       updatedBy: userId
     });
@@ -353,29 +390,15 @@ exports.createNewsletter = async (req, res) => {
       ]
     });
 
-    console.log(`[NEWSLETTER] Created newsletter #${newNewsletter.id}: "${newNewsletter.title}"`);
+    console.log(`[NEWSLETTER] Created ${isPublished ? "published" : "draft"} newsletter #${newNewsletter.id}: "${newNewsletter.title}"`);
 
-    // Auto-broadcast newsletter to all active subscribers in the background
-    NewsletterSubscription.findAll({
-      where: { status: 1 },
-      attributes: ["id", "email"]
-    })
-      .then((subscribers) => {
-        if (subscribers && subscribers.length > 0) {
-          sendNewsletterBroadcast(newNewsletter, subscribers).catch((err) =>
-            console.error("[NEWSLETTER] Background broadcast error:", err.message || err)
-          );
-        } else {
-          console.log("[NEWSLETTER] No active subscribers found for auto-broadcast.");
-        }
-      })
-      .catch((err) => {
-        console.error("[NEWSLETTER] Failed to fetch subscribers for auto-broadcast:", err.message || err);
-      });
+    if (isPublished) {
+      triggerNewsletterBroadcast(newNewsletter);
+    }
 
     return res.status(201).json({
       success: true,
-      message: "Newsletter created successfully",
+      message: isPublished ? "Newsletter published successfully" : "Newsletter saved as draft",
       data: populatedNewsletter
     });
   } catch (error) {
@@ -395,7 +418,7 @@ exports.newsletterDetails = async (req, res) => {
     const { id } = req.body;
 
     const newsletter = await Newsletter.findOne({
-      where: { id, status: 1 },
+      where: { id },
       include: [
         {
           model: User,
@@ -438,11 +461,24 @@ exports.listNewsletters = async (req, res) => {
     const page = parseInt(req.body.page, 10) || 1;
     const limit = parseInt(req.body.limit, 10) || 10;
     const offset = (page - 1) * limit;
-    const { search, status } = req.body;
+    const { search, status, type } = req.body;
 
-    const whereClause = {
-      status: status !== undefined && status !== null && status !== "" ? parseInt(status, 10) : 1
-    };
+    const whereClause = {};
+    if (type !== undefined && type !== null && type !== "") {
+      const normalizedType = String(type).toLowerCase().trim();
+      if (normalizedType === "published") {
+        whereClause.status = 1;
+      } else if (normalizedType === "draft") {
+        whereClause.status = 0;
+      }
+      // "all" leaves whereClause.status unset
+    } else if (status !== undefined && status !== null && status !== "") {
+      if (String(status).toLowerCase() !== "all") {
+        whereClause.status = parseInt(status, 10);
+      }
+    } else {
+      whereClause.status = 1;
+    }
 
     if (search && search.trim() !== "") {
       const q = search.trim();
@@ -491,7 +527,8 @@ exports.listNewsletters = async (req, res) => {
 // -------------------------------------------------------------
 exports.updateNewsletter = async (req, res) => {
   try {
-    const { id, title, subtitle, image, imageRedirectUrl, description, htmlContent, status } = req.body;
+    const { id, title, subtitle, image, imageRedirectUrl, description, htmlContent, footerContactField, footterContactField, status } = req.body;
+    const rawFooterContact = footerContactField !== undefined ? footerContactField : footterContactField;
     const userId = req.user ? req.user.id : null;
 
     const newsletter = await Newsletter.findByPk(id);
@@ -503,16 +540,36 @@ exports.updateNewsletter = async (req, res) => {
       });
     }
 
+    const wasPublished = newsletter.status === 1;
+    const nextStatus = status !== undefined && status !== null ? parseInt(status, 10) : newsletter.status;
+
+    if (wasPublished && nextStatus === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Published newsletter cannot be reverted to draft"
+      });
+    }
+
     if (title !== undefined) newsletter.title = title.trim();
     if (subtitle !== undefined) newsletter.subtitle = subtitle ? subtitle.trim() : null;
     if (image !== undefined) newsletter.image = image ? image.trim() : null;
     if (imageRedirectUrl !== undefined) newsletter.imageRedirectUrl = imageRedirectUrl ? imageRedirectUrl.trim() : null;
     if (description !== undefined) newsletter.description = description;
     if (htmlContent !== undefined) newsletter.htmlContent = htmlContent ? htmlContent.trim() : null;
-    if (status !== undefined) newsletter.status = parseInt(status, 10);
+    if (rawFooterContact !== undefined) newsletter.footerContactField = rawFooterContact ? rawFooterContact.trim() : null;
+    newsletter.status = nextStatus;
+
+    const justPublished = !wasPublished && nextStatus === 1;
+    if (justPublished) {
+      newsletter.publishedAt = new Date();
+    }
     newsletter.updatedBy = userId;
 
     await newsletter.save();
+
+    if (justPublished) {
+      triggerNewsletterBroadcast(newsletter);
+    }
 
     const updatedNewsletter = await Newsletter.findByPk(id, {
       include: [
@@ -546,7 +603,54 @@ exports.updateNewsletter = async (req, res) => {
 };
 
 // -------------------------------------------------------------
-// POST /v1/newsletter/delete (Admin Authenticated - Soft Delete)
+// POST /v1/newsletter/publish (Admin Authenticated)
+// -------------------------------------------------------------
+exports.publishNewsletter = async (req, res) => {
+  try {
+    const { id } = req.body;
+    const userId = req.user ? req.user.id : null;
+
+    const newsletter = await Newsletter.findByPk(id);
+
+    if (!newsletter) {
+      return res.status(404).json({
+        success: false,
+        message: "Newsletter not found"
+      });
+    }
+
+    if (newsletter.status === 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Newsletter is already published"
+      });
+    }
+
+    newsletter.status = 1;
+    newsletter.publishedAt = new Date();
+    newsletter.updatedBy = userId;
+    await newsletter.save();
+
+    triggerNewsletterBroadcast(newsletter);
+
+    console.log(`[NEWSLETTER] Published draft newsletter #${id}: "${newsletter.title}"`);
+
+    return res.status(200).json({
+      success: true,
+      message: "Newsletter published successfully",
+      data: newsletter
+    });
+  } catch (error) {
+    console.error("Error in publishNewsletter:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to publish newsletter"
+    });
+  }
+};
+
+// -------------------------------------------------------------
+// POST /v1/newsletter/delete (Admin Authenticated - Drafts Only)
 // -------------------------------------------------------------
 exports.deleteNewsletter = async (req, res) => {
   try {
@@ -561,15 +665,20 @@ exports.deleteNewsletter = async (req, res) => {
       });
     }
 
-    newsletter.status = 0;
-    if (req.user) newsletter.updatedBy = req.user.id;
-    await newsletter.save();
+    if (newsletter.status === 1) {
+      return res.status(400).json({
+        success: false,
+        message: "Published newsletter cannot be deleted"
+      });
+    }
 
-    console.log(`[NEWSLETTER] Soft-deleted newsletter #${id}`);
+    await newsletter.destroy();
+
+    console.log(`[NEWSLETTER] Deleted draft newsletter #${id}`);
 
     return res.status(200).json({
       success: true,
-      message: "Newsletter deleted successfully"
+      message: "Draft newsletter deleted successfully"
     });
   } catch (error) {
     console.error("Error in deleteNewsletter:", error);

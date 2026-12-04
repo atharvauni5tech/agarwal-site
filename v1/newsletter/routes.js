@@ -19,6 +19,7 @@ router.post("/details", validator.newsletterDetailsValidator, controller.newslet
 // Admin Authenticated
 router.post("/create", authenticateToken, validator.createNewsletterValidator, controller.createNewsletter);
 router.post("/update", authenticateToken, validator.updateNewsletterValidator, controller.updateNewsletter);
+router.post("/publish", authenticateToken, validator.publishNewsletterValidator, controller.publishNewsletter);
 router.post("/delete", authenticateToken, validator.deleteNewsletterValidator, controller.deleteNewsletter);
 
 module.exports = router;
