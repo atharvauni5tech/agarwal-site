@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const { NewsletterSubscription, Newsletter, User } = require("../../models");
 const { sendNewsletterWelcomeEmail, sendNewsletterBroadcast } = require("../services/emailService");
+const { appendNewsletterSubscriberToGoogleSheet } = require("../services/googleSheetService");
 
 const escapeHtml = (str) => {
   if (str === null || str === undefined) return "";
@@ -51,6 +52,9 @@ exports.subscribe = async (req, res) => {
       sendNewsletterWelcomeEmail(subscription).catch((err) =>
         console.error("[NEWSLETTER] Error sending reactivation welcome email:", err.message)
       );
+      appendNewsletterSubscriberToGoogleSheet(subscription).catch((err) =>
+        console.error("[NEWSLETTER] Error syncing reactivation to Google Sheet:", err.message)
+      );
 
       return res.status(200).json({
         success: true,
@@ -74,6 +78,9 @@ exports.subscribe = async (req, res) => {
 
     sendNewsletterWelcomeEmail(subscription).catch((err) =>
       console.error("[NEWSLETTER] Error sending welcome email:", err.message)
+    );
+    appendNewsletterSubscriberToGoogleSheet(subscription).catch((err) =>
+      console.error("[NEWSLETTER] Error syncing subscriber to Google Sheet:", err.message)
     );
 
     return res.status(201).json({

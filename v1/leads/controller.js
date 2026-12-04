@@ -9,7 +9,7 @@ const {
   sendAdminBrochureAlertEmail,
   sendCustomerBrochureEmail
 } = require("../services/emailService");
-const { appendLeadToGoogleSheet } = require("../services/googleSheetService");
+const { appendLeadToGoogleSheet, appendWebsiteFormLeadToGoogleSheet } = require("../services/googleSheetService");
 
 // -------------------------------------------------------------
 // POST /v1/leads/store (Customer Registration)
@@ -89,10 +89,14 @@ exports.storeLead = async (req, res) => {
     await transaction.commit();
 
     console.log(`[LEADS] Customer Registration Lead #${lead.id} (${lead.fullName}) saved to database.`);
+    const formSource = req.body.sourceOfForm
+      || (detailPayload.buildingOrSocietyName ? "Project Enquiry Form" : "Contact Us / Enquiry Form");
+
     const [excelSettled, emailSettled, sheetSettled] = await Promise.allSettled([
       appendLeadToExcel(lead, leadDetail || {}, "Customer Registration"),
       sendLeadThankYouEmail(lead, leadDetail || {}),
-      appendLeadToGoogleSheet(lead, leadDetail || {}, "Customer Registration")
+      appendLeadToGoogleSheet(lead, leadDetail || {}, "Customer Registration"),
+      appendWebsiteFormLeadToGoogleSheet(lead, formSource)
     ]);
 
     const excelResult = excelSettled.status === "fulfilled" ? excelSettled.value : { success: false };
@@ -157,7 +161,8 @@ exports.requestCallback = async (req, res) => {
       appendLeadToExcel(lead, {}, "Immediate Callback Request"),
       sendCallbackRequestEmail(lead, project),
       sendAdminCallbackAlertEmail(lead),
-      appendLeadToGoogleSheet(lead, {}, "Immediate Callback Request")
+      appendLeadToGoogleSheet(lead, {}, "Immediate Callback Request"),
+      appendWebsiteFormLeadToGoogleSheet(lead, req.body.sourceOfForm || "Request a Callback Form")
     ]);
 
     const excelResult = excelSettled.status === "fulfilled" ? excelSettled.value : { success: false };
@@ -220,7 +225,8 @@ exports.downloadBrochure = async (req, res) => {
       appendLeadToExcel(lead, {}, "Brochure Download Request"),
       sendCustomerBrochureEmail(lead, project, brochureLink),
       sendAdminBrochureAlertEmail(lead),
-      appendLeadToGoogleSheet(lead, {}, "Brochure Download Request")
+      appendLeadToGoogleSheet(lead, {}, "Brochure Download Request"),
+      appendWebsiteFormLeadToGoogleSheet(lead, req.body.sourceOfForm || "Brochure Download Form")
     ]);
 
     const excelResult = excelSettled.status === "fulfilled" ? excelSettled.value : { success: false };

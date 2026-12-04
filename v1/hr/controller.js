@@ -41,13 +41,13 @@ exports.registerChannelPartner = async (req, res) => {
     console.log(`[HR] Channel Partner #${partner.id} (${partner.firmOrCompanyName}) saved.`);
 
     const sheetPayload = {
-      id: partner.id,
-      fullName: partner.fullName,
-      firmOrCompanyName: partner.firmOrCompanyName,
-      reraRegNo: partner.reraRegNo,
-      mobileNumber: partner.mobileNumber,
-      email: partner.email,
-      cityOfOperation: partner.cityOfOperation
+      "ID": partner.id,
+      "Full Name": partner.fullName,
+      "Firm / Company Name": partner.firmOrCompanyName,
+      "RERA Reg No": partner.reraRegNo,
+      "Mobile Number": partner.mobileNumber,
+      "Email": partner.email,
+      "City Of Operation": partner.cityOfOperation
     };
 
     const [excelSettled, emailSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
@@ -134,23 +134,23 @@ exports.registerSupplier = async (req, res) => {
     console.log(`[HR] Supplier #${supplier.id} (${supplier.companyName}) saved.`);
 
     const sheetPayload = {
-      id: supplier.id,
-      supplierName: supplier.supplierName,
-      companyName: supplier.companyName,
-      mobileNumber: supplier.mobileNumber,
-      email: supplier.email,
-      address: supplier.address || "",
-      website: supplier.website || "",
-      serviceCategories: supplier.serviceCategories || "",
-      yearsOfExperience: supplier.yearsOfExperience || "",
-      areaOfOperation: supplier.areaOfOperation || "",
-      majorClientServed: supplier.majorClientServed || "",
-      companyProfileAttachment: supplier.companyProfileAttachment || "",
-      productCatalogueAttachment: supplier.productCatalogueAttachment || "",
-      rateListAttachment: supplier.rateListAttachment || "",
-      projectPortfolioAttachment: supplier.projectPortfolioAttachment || "",
-      relevantLicencesAttachment: supplier.relevantLicencesAttachment || "",
-      otherSupportingAttachment: supplier.otherSupportingAttachment || ""
+      "ID": supplier.id,
+      "Supplier Name": supplier.supplierName,
+      "Company Name": supplier.companyName,
+      "Mobile Number": supplier.mobileNumber,
+      "Email": supplier.email,
+      "Address": supplier.address || "",
+      "Website": supplier.website || "",
+      "Service Categories": supplier.serviceCategories || "",
+      "Years Of Experience": supplier.yearsOfExperience || "",
+      "Area Of Operation": supplier.areaOfOperation || "",
+      "Major Client Served": supplier.majorClientServed || "",
+      "Company Profile Attachment": supplier.companyProfileAttachment || "",
+      "Product Catalogue Attachment": supplier.productCatalogueAttachment || "",
+      "Rate List Attachment": supplier.rateListAttachment || "",
+      "Project Portfolio Attachment": supplier.projectPortfolioAttachment || "",
+      "Relevant Licences Attachment": supplier.relevantLicencesAttachment || "",
+      "Other Supporting Attachment": supplier.otherSupportingAttachment || ""
     };
 
     const [excelSettled, emailSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
@@ -211,12 +211,12 @@ exports.applyCareer = async (req, res) => {
     console.log(`[HR] Career Application #${candidate.id} (${candidate.fullName} - ${candidate.appliedForPosition}) saved.`);
 
     const sheetPayload = {
-      id: candidate.id,
-      appliedForPosition: candidate.appliedForPosition,
-      fullName: candidate.fullName,
-      email: candidate.email,
-      mobileNumber: candidate.mobileNumber,
-      resumeUploadLink: candidate.resumeUploadLink
+      "ID": candidate.id,
+      "Applied For Position": candidate.appliedForPosition,
+      "Full Name": candidate.fullName,
+      "Email": candidate.email,
+      "Mobile Number": candidate.mobileNumber,
+      "Resume Upload Link": candidate.resumeUploadLink
     };
 
     const [excelSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
