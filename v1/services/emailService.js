@@ -389,39 +389,37 @@ exports.sendCustomerBrochureEmail = async (lead, project = "", brochureLink = ""
 
     const rawFullName = lead.fullName || "Valued Client";
     const fullName = escapeHtml(rawFullName);
-    const rawProject = project || lead.project || "our projects";
+    const rawProjectInput = project || lead.project || "our projects";
+    const rawProject = rawProjectInput === "our projects"
+      ? rawProjectInput
+      : String(rawProjectInput).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\b\w/g, (c) => c.toUpperCase());
     const escapedProject = escapeHtml(rawProject);
-    const safeBrochureLink = sanitizeUrl(brochureLink || lead.brochureLink || "");
+    const rawMobile = lead.mobileNumber || "N/A";
+    const escapedMobile = escapeHtml(rawMobile);
+    const rawEmail = lead.email || "";
+    const escapedEmail = escapeHtml(rawEmail);
 
-    const subject = rawProject && rawProject !== "our projects"
-      ? cleanSubject(`Your brochure for ${rawProject}`)
-      : cleanSubject("Your brochure - Agarwal Group");
-
-    const buttonHtml = safeBrochureLink
-      ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:5px 0 18px"><tr><td bgcolor="#173b36" style="padding:12px 21px"><a style="font:bold 14px Arial;color:#ffffff;text-decoration:underline" href="${escapeHtml(safeBrochureLink)}">Download the brochure</a></td></tr></table>`
-      : "";
-
-    const phoneClauseHtml = SALES_PHONE
-      ? `<p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">If you have questions after reading it, call our sales team on <a href="tel:${escapeHtml(SALES_PHONE)}" style="color:#173b36;text-decoration:underline">${escapeHtml(SALES_PHONE)}</a>.</p>`
-      : "";
-    const phoneClauseText = SALES_PHONE
-      ? ` If you have questions after reading it, call our sales team on ${SALES_PHONE}.`
-      : "";
+    const subject = cleanSubject("Your Request for Brochure Download / Agarwal Group.");
 
     const contentHtml = `
       <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Dear ${fullName},</p>
-      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Thank you for your interest in ${escapedProject}. You can download the project brochure here:</p>
-      ${buttonHtml}
-      ${phoneClauseHtml}
-      <p style="margin:24px 0 0;font:15px/1.6 Arial;color:#53665e">Regards,<br><strong style="color:#173b36">Agarwal Group Sales Team</strong></p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Thank you for your interest in ${escapedProject}.<br>We have received your Brochure Download request with the following details:</p>
+      <div style="margin:16px 0 20px;padding:14px 18px;background:#f4f3ee;border-left:3px solid #bc9871;font:15px/1.75 Arial,Helvetica,sans-serif;color:#283a35">
+        <strong>Project:</strong> ${escapedProject}<br>
+        <strong>Contact Number:</strong> ${escapedMobile}<br>
+        <strong>Email Id:</strong> ${escapedEmail}
+      </div>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Our team will contact you shortly and assist you accordingly.</p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We appreciate your interest and look forward to speaking with you.</p>
+      <p style="margin:24px 0 0;font:15px/1.6 Arial,Helvetica,sans-serif;color:#53665e">Warm Regards,<br><strong style="color:#173b36">Team Agarwal Group</strong><br>Luxury &bull; Leisure &bull; Lifestyle<br><a href="https://www.agarwalgroup.in" style="color:#173b36;text-decoration:underline">www.agarwalgroup.in</a><br>Sales Team: <a href="tel:+918408008001" style="color:#173b36;text-decoration:underline">+91 8408008001</a> / <a href="tel:+918408008002" style="color:#173b36;text-decoration:underline">+91 8408008002</a> / <a href="tel:+918408008003" style="color:#173b36;text-decoration:underline">+91 8408008003</a></p>
     `.trim();
 
-    const textContent = `Dear ${rawFullName},\n\nThank you for your interest in ${rawProject}. You can download the project brochure here: ${safeBrochureLink || "Contact sales for brochure"}${phoneClauseText}\n\nRegards,\nAgarwal Group Sales Team`;
+    const textContent = `Dear ${rawFullName},\n\nThank you for your interest in ${rawProject}.\nWe have received your Brochure Download request with the following details:\n\nProject: ${rawProject}\nContact Number: ${rawMobile}\nEmail Id: ${rawEmail}\n\nOur team will contact you shortly and assist you accordingly.\n\nWe appreciate your interest and look forward to speaking with you.\n\nWarm Regards,\nTeam Agarwal Group\nLuxury • Leisure • Lifestyle\nwww.agarwalgroup.in\nSales Team: +91 8408008001 / +91 8408008002 / +91 8408008003`;
 
     const html = renderEmailShell({
-      title: "Your project brochure",
+      title: "Your Request for Brochure Download",
       department: "SALES",
-      heading: "Your project brochure",
+      heading: "Your Request for Brochure Download",
       contentHtml,
       footerText: "Agarwal Group &nbsp;·&nbsp; Website enquiries",
     });
