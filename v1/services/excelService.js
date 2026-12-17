@@ -34,7 +34,8 @@ exports.appendLeadToExcel = async (lead, leadDetail = {}, sheetName = "Customer 
         "Date": dateFormatted,
         "Full Name": lead.fullName || "",
         "Email": lead.email || "",
-        "Mobile Number": lead.mobileNumber || ""
+        "Mobile Number": lead.mobileNumber || "",
+        "Project": leadDetail.project || ""
       };
     } else {
       rowData = {

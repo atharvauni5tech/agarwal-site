@@ -158,10 +158,10 @@ exports.requestCallback = async (req, res) => {
     //    - Admin callback alert email
     //    - Google Sheet sync ("Immediate Callback Request")
     const [excelSettled, customerEmailSettled, adminEmailSettled, sheetSettled] = await Promise.allSettled([
-      appendLeadToExcel(lead, {}, "Immediate Callback Request"),
+      appendLeadToExcel(lead, { project }, "Immediate Callback Request"),
       sendCallbackRequestEmail(lead, project),
-      sendAdminCallbackAlertEmail(lead),
-      appendLeadToGoogleSheet(lead, {}, "Immediate Callback Request"),
+      sendAdminCallbackAlertEmail(lead, undefined, project),
+      appendLeadToGoogleSheet(lead, { project }, "Immediate Callback Request"),
       appendWebsiteFormLeadToGoogleSheet(lead, req.body.sourceOfForm || "Request a Callback Form")
     ]);
 

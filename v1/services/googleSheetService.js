@@ -26,6 +26,7 @@ exports.appendLeadToGoogleSheet = async (
       "Full Name": lead.fullName || "",
       "Email": lead.email || "",
       "Mobile Number": lead.mobileNumber || "",
+      "Project": leadDetail.project || "",
       "Occupation Category": leadDetail.occupationCategory || "",
       "Designation": leadDetail.designation || "",
       "Organization": leadDetail.organization || "",

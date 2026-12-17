@@ -36,6 +36,16 @@ const cleanSubject = (str) => {
   return String(str).replace(/[\r\n]+/g, " ").trim();
 };
 
+const formatProjectName = (project) => {
+  if (!project) return "";
+  const trimmed = String(project).trim();
+  if (!trimmed || /\s/.test(trimmed)) return trimmed;
+  return trimmed
+    .replace(/[-_]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
+
 const sanitizeUrl = (url) => {
   if (!url) return "";
   const trimmed = String(url).trim();
@@ -335,21 +345,34 @@ exports.sendCallbackRequestEmail = async (lead, project = "") => {
 
     const rawFullName = lead.fullName || "Valued Client";
     const fullName = escapeHtml(rawFullName);
-    const ern = lead.ern || formatErn(project ? "PRJ" : "ENQ", lead.id, lead.createdAt);
+    const rawProject = formatProjectName(project || lead.project || "");
+    const escapedProject = escapeHtml(rawProject);
+    const rawMobile = lead.mobileNumber || "N/A";
+    const escapedMobile = escapeHtml(rawMobile);
+    const rawEmail = lead.email || "";
+    const escapedEmail = escapeHtml(rawEmail);
+    const ern = lead.ern || formatErn(rawProject ? "PRJ" : "ENQ", lead.id, lead.createdAt);
     const escapedErn = escapeHtml(ern);
 
     const subject = cleanSubject("We Have Received Your Call Back Request | Agarwal Group");
+    const projectBoxLine = rawProject ? `<strong>Project:</strong> ${escapedProject}<br>\n        ` : "";
+    const projectText = rawProject ? `Project: ${rawProject}\n` : "";
 
     const contentHtml = `
       <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Dear ${fullName},</p>
       <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Thank you for getting in touch with Agarwal Group.</p>
-      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We have received your request for a call back. Our concerned representative will connect with you shortly to understand your requirements and assist you accordingly.</p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We have received your request for a call back with the following details:</p>
+      <div style="margin:16px 0 20px;padding:14px 18px;background:#f4f3ee;border-left:3px solid #bc9871;font:15px/1.75 Arial,Helvetica,sans-serif;color:#283a35">
+        ${projectBoxLine}<strong>Contact Number:</strong> ${escapedMobile}<br>
+        <strong>Email Id:</strong> ${escapedEmail}<br>
+        <strong>Reference No.:</strong> ${escapedErn}
+      </div>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Our concerned representative will connect with you shortly to understand your requirements and assist you accordingly.</p>
       <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We appreciate your interest and look forward to speaking with you.</p>
-      <p style="margin:0 0 16px;font:14px/1.6 Arial,Helvetica,sans-serif;color:#53665e"><strong>Reference No.:</strong> ${escapedErn}</p>
       ${renderSignatureHtml("Team Agarwal Group", { includeEstablished: false })}
     `.trim();
 
-    const textContent = `Dear ${rawFullName},\n\nThank you for getting in touch with Agarwal Group.\n\nWe have received your request for a call back. Our concerned representative will connect with you shortly to understand your requirements and assist you accordingly.\n\nWe appreciate your interest and look forward to speaking with you.\n\nReference No.: ${ern}\n\n${renderSignatureText("Team Agarwal Group", { includeEstablished: false })}`;
+    const textContent = `Dear ${rawFullName},\n\nThank you for getting in touch with Agarwal Group.\n\nWe have received your request for a call back with the following details:\n\n${projectText}Contact Number: ${rawMobile}\nEmail Id: ${rawEmail}\nReference No.: ${ern}\n\nOur concerned representative will connect with you shortly to understand your requirements and assist you accordingly.\n\nWe appreciate your interest and look forward to speaking with you.\n\n${renderSignatureText("Team Agarwal Group", { includeEstablished: false })}`;
 
     const html = renderEmailShell({
       title: "We Have Received Your Call Back Request | Agarwal Group",
@@ -670,7 +693,7 @@ exports.sendAdminCareerAlert = async (candidate, targetEmail = ADMIN_EMAIL) => {
 };
 
 // ================= 8. IMMEDIATE CALLBACK ALERT TO ADMIN =================
-exports.sendAdminCallbackAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) => {
+exports.sendAdminCallbackAlertEmail = async (lead, targetEmail = ADMIN_EMAIL, project = "") => {
   try {
     const rawFullName = lead.fullName || "Valued Client";
     const fullName = escapeHtml(rawFullName);
@@ -678,8 +701,15 @@ exports.sendAdminCallbackAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) =>
     const mobile = escapeHtml(rawMobile);
     const rawEmail = lead.email || "N/A";
     const email = escapeHtml(rawEmail);
-    const leadId = lead.ern || formatErn("ENQ", lead.id, lead.createdAt);
+    const rawProject = formatProjectName(project || lead.project || "");
+    const escapedProject = escapeHtml(rawProject);
+    const leadId = lead.ern || formatErn(rawProject ? "PRJ" : "ENQ", lead.id, lead.createdAt);
     const submittedAt = formatSubmissionDate(lead.createdAt || new Date());
+
+    const projectRowHtml = rawProject
+      ? `<tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Project</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${escapedProject}</td></tr>`
+      : "";
+    const projectLineText = rawProject ? `\nProject: ${rawProject}` : "";
 
     const contentHtml = `
       <p style="margin:0 0 12px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Dear Team,</p>
@@ -690,15 +720,16 @@ exports.sendAdminCallbackAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) =>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Customer Name</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${fullName}</td></tr>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Mobile Number</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere"><a href="tel:${escapeHtml(rawMobile)}" style="color:#173b36;text-decoration:underline">${mobile}</a></td></tr>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Email</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere"><a href="mailto:${escapeHtml(rawEmail)}" style="color:#173b36;text-decoration:underline">${email}</a></td></tr>
+        ${projectRowHtml}
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Date &amp; Time</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${escapeHtml(submittedAt)}</td></tr>
       </table>
       <br>
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:5px 0 18px"><tr><td bgcolor="#173b36" style="padding:12px 21px"><a style="font:bold 14px Arial;color:#ffffff;text-decoration:underline" href="tel:${escapeHtml(rawMobile)}">Call Lead Now (${mobile})</a></td></tr></table>
-      <p style="margin:12px 0 0;font:15px/1.6 Arial,Helvetica,sans-serif;color:#283a35">Please assign this enquiry to the concerned representative and ensure timely follow-up.</p>
-      <p style="margin:18px 0 0;font:14px/1.6 Arial,Helvetica,sans-serif;color:#53665e">Regards,<br>Website Enquiry Management System<br><strong style="color:#173b36">Agarwal Group</strong></p>
+      <p style="margin:12px 0 16px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#283a35">Please assign this enquiry to the concerned representative and ensure timely follow-up.</p>
+      ${renderSignatureHtml("Team Agarwal Group", { includeEstablished: false })}
     `.trim();
 
-    const textContent = `Dear Team,\n\nA new callback enquiry has been received through the Agarwal Group website.\n\nEnquiry Details:\nLead ID: ${leadId}\nCustomer Name: ${rawFullName}\nMobile Number: ${rawMobile}\nEmail: ${rawEmail}\nDate & Time: ${submittedAt}\n\nPlease assign this enquiry to the concerned representative and ensure timely follow-up.\n\nRegards,\nWebsite Enquiry Management System\nAgarwal Group`;
+    const textContent = `Dear Team,\n\nA new callback enquiry has been received through the Agarwal Group website.\n\nEnquiry Details:\nLead ID: ${leadId}\nCustomer Name: ${rawFullName}\nMobile Number: ${rawMobile}\nEmail: ${rawEmail}${projectLineText}\nDate & Time: ${submittedAt}\n\nPlease assign this enquiry to the concerned representative and ensure timely follow-up.\n\n${renderSignatureText("Team Agarwal Group", { includeEstablished: false })}`;
 
     const html = renderEmailShell({
       title: "New Website Enquiry Received",
