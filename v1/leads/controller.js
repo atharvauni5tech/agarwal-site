@@ -222,10 +222,10 @@ exports.downloadBrochure = async (req, res) => {
     //    - Admin brochure alert email
     //    - Google Sheet sync ("Brochure Download Request")
     const [excelSettled, customerEmailSettled, adminEmailSettled, sheetSettled] = await Promise.allSettled([
-      appendLeadToExcel(lead, {}, "Brochure Download Request"),
+      appendLeadToExcel(lead, { project }, "Brochure Download Request"),
       sendCustomerBrochureEmail(lead, project, brochureLink),
-      sendAdminBrochureAlertEmail(lead),
-      appendLeadToGoogleSheet(lead, {}, "Brochure Download Request"),
+      sendAdminBrochureAlertEmail(lead, undefined, project),
+      appendLeadToGoogleSheet(lead, { project }, "Brochure Download Request"),
       appendWebsiteFormLeadToGoogleSheet(lead, req.body.sourceOfForm || "Brochure Download Form")
     ]);
 

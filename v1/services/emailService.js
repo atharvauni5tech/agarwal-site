@@ -760,7 +760,7 @@ exports.sendAdminCallbackAlertEmail = async (lead, targetEmail = ADMIN_EMAIL, pr
 };
 
 // ================= 9. BROCHURE DOWNLOAD ALERT TO ADMIN =================
-exports.sendAdminBrochureAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) => {
+exports.sendAdminBrochureAlertEmail = async (lead, targetEmail = ADMIN_EMAIL, project = "") => {
   try {
     const rawFullName = lead.fullName || "Valued Client";
     const fullName = escapeHtml(rawFullName);
@@ -768,8 +768,15 @@ exports.sendAdminBrochureAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) =>
     const mobile = escapeHtml(rawMobile);
     const rawEmail = lead.email || "N/A";
     const email = escapeHtml(rawEmail);
+    const rawProject = formatProjectName(project || lead.project || "");
+    const escapedProject = escapeHtml(rawProject);
     const leadId = lead.ern || formatErn("PRJ", lead.id, lead.createdAt);
     const submittedAt = formatSubmissionDate(lead.createdAt || new Date());
+
+    const projectRowHtml = rawProject
+      ? `<tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Project</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${escapedProject}</td></tr>`
+      : "";
+    const projectLineText = rawProject ? `\nProject: ${rawProject}` : "";
 
     const contentHtml = `
       <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">A visitor has requested/downloaded the project brochure. Customer details have been logged in the Sales Data Excel under <strong>Brochure Download Request</strong>.</p>
@@ -778,13 +785,15 @@ exports.sendAdminBrochureAlertEmail = async (lead, targetEmail = ADMIN_EMAIL) =>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Full Name</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${fullName}</td></tr>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Mobile Number</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere"><a href="tel:${escapeHtml(rawMobile)}" style="color:#173b36;text-decoration:underline">${mobile}</a></td></tr>
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Email Address</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere"><a href="mailto:${escapeHtml(rawEmail)}" style="color:#173b36;text-decoration:underline">${email}</a></td></tr>
+        ${projectRowHtml}
         <tr><th scope="row" align="left" valign="top" style="padding:10px 6px 10px 0;width:38%;border-top:1px solid #d7ded7;color:#53665e;font:14px Arial">Registered At</th><td style="padding:10px 0;border-top:1px solid #d7ded7;font:15px Arial;color:#192e27;overflow-wrap:anywhere">${escapeHtml(submittedAt)}</td></tr>
       </table>
       <br>
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:5px 0 18px"><tr><td bgcolor="#173b36" style="padding:12px 21px"><a style="font:bold 14px Arial;color:#ffffff;text-decoration:underline" href="tel:${escapeHtml(rawMobile)}">Follow Up with Lead (${mobile})</a></td></tr></table>
+      ${renderSignatureHtml("Team Agarwal Group", { includeEstablished: false })}
     `.trim();
 
-    const textContent = `Lead ID: ${leadId}\nFull Name: ${rawFullName}\nMobile: ${rawMobile}\nEmail: ${rawEmail}\nRegistered At: ${submittedAt}`;
+    const textContent = `Lead ID: ${leadId}\nFull Name: ${rawFullName}\nMobile: ${rawMobile}\nEmail: ${rawEmail}${projectLineText}\nRegistered At: ${submittedAt}\n\n${renderSignatureText("Team Agarwal Group", { includeEstablished: false })}`;
 
     const html = renderEmailShell({
       title: "New brochure download",
