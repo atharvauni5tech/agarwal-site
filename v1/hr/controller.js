@@ -8,6 +8,7 @@ const {
   sendAdminChannelPartnerAlert,
   sendSupplierConfirmationEmail,
   sendAdminSupplierAlert,
+  sendCareerConfirmationEmail,
   sendAdminCareerAlert
 } = require("../services/emailService");
 
@@ -219,8 +220,9 @@ exports.applyCareer = async (req, res) => {
       "Resume Upload Link": candidate.resumeUploadLink
     };
 
-    const [excelSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
+    const [excelSettled, candidateEmailSettled, adminAlertSettled, sheetSettled] = await Promise.allSettled([
       appendHrDataToExcel("Career Data", candidate),
+      sendCareerConfirmationEmail(candidate),
       sendAdminCareerAlert(candidate),
       appendHrDataToGoogleSheet("Career Data", sheetPayload)
     ]);

@@ -625,6 +625,72 @@ exports.sendCareerConfirmationEmail = async (candidate) => {
   }
 };
 
+
+// ================= 6. CAREER APPLICATION CONFIRMATION EMAIL =================
+exports.sendCareerConfirmationEmail = async (candidate) => {
+  try {
+    if (!candidate || !candidate.email) {
+      console.log("[EMAIL] Skipped sending career confirmation email: recipient email is empty.");
+      return { success: false, error: "Recipient email is empty" };
+    }
+
+    const rawFullName = candidate.fullName || "Applicant";
+    const fullName = escapeHtml(rawFullName);
+    const rawPosition = candidate.appliedForPosition || "Open Position";
+    const position = escapeHtml(rawPosition);
+    const rawMobile = candidate.mobileNumber || "N/A";
+    const mobile = escapeHtml(rawMobile);
+    const rawEmail = candidate.email || "";
+    const email = escapeHtml(rawEmail);
+    const ern = candidate.ern || formatErn("HR", candidate.id, candidate.createdAt);
+    const escapedErn = escapeHtml(ern);
+
+    const subject = cleanSubject(`Thank You for Applying at Agarwal Group – ${rawPosition}`);
+
+    const contentHtml = `
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Dear ${fullName},</p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Thank you for your interest in building your career with Agarwal Group.</p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We have received your application with the following details:</p>
+      <div style="margin:16px 0 20px;padding:14px 18px;background:#f4f3ee;border-left:3px solid #bc9871;font:15px/1.75 Arial,Helvetica,sans-serif;color:#283a35">
+        <strong>Position Applied For:</strong> ${position}<br>
+        <strong>Contact Number:</strong> ${mobile}<br>
+        <strong>Email Id:</strong> ${email}<br>
+        <strong>Reference No.:</strong> ${escapedErn}
+      </div>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">Our Human Resources team will review your profile and get in touch with you if your qualifications match our current requirements.</p>
+      <p style="margin:0 0 16px;font:16px/1.65 Arial,Helvetica,sans-serif;color:#283a35">We appreciate your interest and wish you the best.</p>
+      ${renderSignatureHtml("Human Resources Team", { includeGroupLine: true })}
+    `.trim();
+
+    const textContent = `Dear ${rawFullName},\n\nThank you for your interest in building your career with Agarwal Group.\n\nWe have received your application with the following details:\n\nPosition Applied For: ${rawPosition}\nContact Number: ${rawMobile}\nEmail Id: ${rawEmail}\nReference No.: ${ern}\n\nOur Human Resources team will review your profile and get in touch with you if your qualifications match our current requirements.\n\nWe appreciate your interest and wish you the best.\n\n${renderSignatureText("Human Resources Team", { includeGroupLine: true })}`;
+
+    const html = renderEmailShell({
+      title: "Application Received",
+      department: "HUMAN RESOURCES",
+      heading: "Application Received",
+      contentHtml,
+      footerText: "Agarwal Group &nbsp;·&nbsp; Careers",
+    });
+
+    const mailOptions = {
+      from: EMAIL_FROM,
+      to: candidate.email,
+      bcc: SALES_BCC_EMAIL,
+      subject,
+      text: textContent,
+      html,
+      attachments: getBrandedAttachments(),
+    };
+
+    const info = await transporter.sendMail(mailOptions);
+    console.log(`[EMAIL] Career confirmation email sent to ${candidate.email}: ${info.messageId}`);
+    return { success: true, messageId: info.messageId };
+  } catch (err) {
+    console.error(`[EMAIL] Error sending career confirmation email to ${candidate.email}:`, err.message || err);
+    return { success: false, error: err.message };
+  }
+};
+
 // ================= 7. INTERNAL HR NOTIFICATION =================
 // Supports template: "hr-internal"
 exports.sendAdminCareerAlert = async (candidate, targetEmail = ADMIN_EMAIL) => {
